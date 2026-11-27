@@ -70,9 +70,17 @@ If the public site shows a queue-full page or returns an availability error, ret
 
 ## Latest full-suite execution
 
-**Run date:** 2026-11-27  
-**Command:** `npx.cmd playwright test` across all configured projects  
-**Result:** 73 passed, 7 failed out of 80 tests. The JUnit report categorized these as 4 failures and 3 errors.
+**Latest GitHub Actions run:** [Manual all — November 27, 2026](https://github.com/eslamsamy650/penny-ai-qa-automation/actions/runs/46009086140)
+**Result:** 76 passed, 4 failed out of 80 tests (95% passed). CI setup, secrets validation, browser installation, Allure report generation, and artifact upload passed. The workflow run itself is failed because of the four test failures.
+
+| Test | Project | Finding |
+| --- | --- | --- |
+| SU-10 | Chromium, Firefox, WebKit | The test expected an empty Country value, but the form preselects India. This is an incorrect test assumption, not evidence of an application defect. The test now characterizes the default-country behavior. |
+| SE-01 | Mobile Chromium | Reload exceeded the navigation timeout even though the public Home page appeared and authenticated navigation was absent. The test now waits for navigation commit and then asserts the relevant UI. This change has not yet been verified in a successful run. |
+
+The report and failure evidence are available from the linked GitHub Actions run as the `playwright-manual-all` artifact.
+
+**Earlier local full-suite run:** 2026-11-27; 73 passed, 7 failed out of 80 tests. The JUnit report categorized these as 4 failures and 3 errors.
 
 | Project | Result | Tests not passed |
 | --- | --- | --- |
@@ -81,9 +89,11 @@ If the public site shows a queue-full page or returns an availability error, ret
 | WebKit | 23/25 passed | LO-01 — queue-full page; AUTH-01 — queue-full page during logout. |
 | Mobile Chromium (Pixel 7 emulation) | 4/5 passed | SU-01 — queue-full page appeared before the authenticated Home assertion. |
 
-The queue-full and Cloudflare responses prevented those tests from reaching or completing the behavior under test; they are environment-blocked observations, not evidence of browser incompatibility. Firefox LO-05 timed out during Home navigation while the page snapshot showed partial page content, so its cause remains inconclusive. No application defect is confirmed by this run. The revised SE-01 passed in Chromium, Firefox, WebKit, and mobile Chromium.
+For the earlier local run, queue-full and Cloudflare responses prevented affected tests from reaching or completing the behavior under test; they are environment-blocked observations, not evidence of browser incompatibility. Firefox LO-05 timed out during Home navigation while the page snapshot showed partial page content, so its cause remains inconclusive. No application defect is confirmed by that run. The earlier version of SE-01 passed in Chromium, Firefox, WebKit, and mobile Chromium.
 
-For this run, `TEST_USER_NAME` was supplied to the process as `test test 5665` because it was absent from the local `.env`. Add that variable to the local `.env` for future runs; the GitHub Actions workflow expects it as a repository secret. The Playwright browser binaries were installed in the project-local cache because this execution environment assigns a different temporary browser-cache path to each command.
+**Focused post-change verification attempt:** The updated SU-10 cases and mobile SE-01 were selected locally, but the public site could not be resolved (`ERR_NAME_NOT_RESOLVED`). Firefox also exited during browser startup in this environment. These are execution blockers; the two changes remain unverified until rerun where the site and browser are available.
+
+For the earlier local run, `TEST_USER_NAME` was supplied to the process as `test test 5665` because it was absent from the local `.env`. Add that variable to the local `.env` for future runs; the GitHub Actions workflow expects it as a repository secret. The Playwright browser binaries were installed in the project-local cache because this execution environment assigns a different temporary browser-cache path to each command.
 
 ## Test data
 
@@ -113,3 +123,4 @@ The shared fixture adds a queue-full marker to failure diagnostics when the exte
 - Update documented expected behavior when observed application behavior or requirements change.
 - Mark unverified assumptions as assumptions; do not present them as confirmed behavior.
 - Review the project filters and test tags whenever scenarios are added or moved between desktop and mobile coverage.
+

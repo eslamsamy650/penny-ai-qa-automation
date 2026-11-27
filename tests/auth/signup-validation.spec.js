@@ -206,7 +206,7 @@ addRequiredAddressFieldTests([
   { id: 'SU-09', label: 'last name', field: 'lastName' },
 ]);
 
-test('SU-10: allows registration when country is omitted @medium @functional @characterization @regression @desktop @allure.label.severity:minor @allure.label.epic:Authentication @allure.label.feature:Signup', async ({ page }) => {
+test('SU-10: registers with the default country when country data is omitted @medium @functional @characterization @regression @desktop @allure.label.severity:minor @allure.label.epic:Authentication @allure.label.feature:Signup', async ({ page }) => {
   const authPage = new AuthPage(page);
   const signupPage = new SignupPage(page);
   const accountCreatedPage = new AccountCreatedPage(page);
@@ -222,7 +222,7 @@ test('SU-10: allows registration when country is omitted @medium @functional @ch
   await test.step('Complete address information without selecting Country', async () => {
     const address = withoutField(user, 'country');
     await signupPage.fillAddressInformation(address);
-    await expect(signupPage.country).toHaveValue('');
+    await expect(signupPage.country).toHaveValue('India');
   });
 
   await test.step('Submit and verify account creation', async () => {
@@ -238,3 +238,4 @@ addRequiredAddressFieldTests([
   { id: 'SU-13', label: 'zipcode', field: 'zipcode' },
   { id: 'SU-14', label: 'mobile number', field: 'mobileNumber' },
 ]);
+

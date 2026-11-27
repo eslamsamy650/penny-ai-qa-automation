@@ -26,10 +26,13 @@ test('SE-01: keeps the user unauthenticated after Back and refresh @high @sessio
 
   await test.step('Reload and verify only public access remains', async () => {
     // A browser may briefly show cached content; verify the server-backed state after reload.
-    await page.reload();
+    // Wait for navigation to commit; the app's relevant state is checked below without
+    // waiting for unrelated resources to finish loading.
+    await page.reload({ waitUntil: 'commit' });
     await expect(page).toHaveURL('/');
     await expect(homePage.loginLink).toBeVisible();
     await expect(homePage.loggedInAs(account.name)).toHaveCount(0);
     await expect(homePage.logoutLink).toHaveCount(0);
   });
 });
+

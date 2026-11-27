@@ -93,13 +93,13 @@ Tags use separate dimensions: priority (`@critical`, `@high`, `@medium`, `@low`)
 - **Expected:** Last Name reports a missing required value and registration remains on the form.
 - **Automation:** Data-driven case in [signup-validation.spec.js](../tests/auth/signup-validation.spec.js)
 
-### SU-10 — Allow registration when country is omitted (characterization)
+### SU-10 — Register using the default country when country data is omitted (characterization)
 
 - **Classification:** Characterization of observed behavior; this is not a confirmed business requirement.
 - **Priority/type:** Medium; functional, regression.
 - **Platform/tags:** Desktop; `@medium` `@functional` `@regression` `@desktop`.
-- **Steps:** Complete registration data except Country; submit Create Account.
-- **Expected:** Registration succeeds and the Account Created confirmation appears. This documents the current observed application behavior: Country is not required by this form.
+- **Steps:** Complete registration data without providing or selecting a Country value; inspect the form's default, then submit Create Account.
+- **Expected:** The form preselects India as its default Country, registration succeeds, and the Account Created confirmation appears. This characterizes the observed default behavior; it does not claim the DOM value is empty.
 - **Automation:** [signup-validation.spec.js](../tests/auth/signup-validation.spec.js)
 
 ### SU-11 — Prevent account creation when state is missing
@@ -241,3 +241,4 @@ Tags use separate dimensions: priority (`@critical`, `@high`, `@medium`, `@low`)
 The current suite contains 25 desktop test cases. Five shared scenarios are additionally tagged `@mobile` and run by the Pixel 7 mobile Chromium project: SU-01, LI-01, LI-07, LO-01, and SE-01. Mobile signup creates a persistent account. There is no separate mobile-only duplicate of these test implementations.
 
 The external application can return queue-full pages, Cloudflare 520 responses, or HTTP 503 responses. Such a run may be reported by Playwright as failed even though the intended application flow was not reached; classify the result as environment-blocked or inconclusive when the evidence supports that conclusion. See the [test plan's latest full-suite execution](test-plan.md#latest-full-suite-execution) for the recorded run results; scenario definitions do not imply that a test has passed.
+

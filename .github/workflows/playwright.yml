@@ -1,0 +1,184 @@
+name: Playwright E2E
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Test scope to run
+        required: true
+        default: smoke
+        type: choice
+        options:
+          - smoke
+          - critical
+          - regression
+          - mobile
+          - all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pull-request-smoke:
+    if: github.event_name == 'pull_request'
+    name: PR smoke (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      BASE_URL: ${{ vars.BASE_URL || 'https://automationexercise.com' }}
+      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+      TEST_USER_NAME: ${{ secrets.TEST_USER_NAME }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify test account secrets
+        run: |
+          if [ -z "$TEST_USER_EMAIL" ] || [ -z "$TEST_USER_PASSWORD" ] || [ -z "$TEST_USER_NAME" ]; then
+            echo "::error::Configure TEST_USER_EMAIL, TEST_USER_PASSWORD, and TEST_USER_NAME as GitHub Actions secrets."
+            exit 1
+          fi
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Clear previous Allure results
+        run: npm run allure:clean-results
+      - name: Run smoke tests
+        run: npm run test:smoke -- --project=chromium
+      - name: Generate Allure report
+        if: ${{ !cancelled() }}
+        run: npm run allure:generate
+      - name: Upload reports and evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-pr-smoke
+          path: |
+            playwright-report/
+            test-results/
+            allure-report/
+            allure-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  main-regression:
+    if: github.event_name == 'push'
+    name: Regression (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        project: [chromium, firefox, webkit]
+    env:
+      CI: 'true'
+      BASE_URL: ${{ vars.BASE_URL || 'https://automationexercise.com' }}
+      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+      TEST_USER_NAME: ${{ secrets.TEST_USER_NAME }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify test account secrets
+        run: |
+          if [ -z "$TEST_USER_EMAIL" ] || [ -z "$TEST_USER_PASSWORD" ] || [ -z "$TEST_USER_NAME" ]; then
+            echo "::error::Configure TEST_USER_EMAIL, TEST_USER_PASSWORD, and TEST_USER_NAME as GitHub Actions secrets."
+            exit 1
+          fi
+      - name: Install project browser
+        run: npx playwright install --with-deps ${{ matrix.project }}
+      - name: Clear previous Allure results
+        run: npm run allure:clean-results
+      - name: Run desktop regression
+        run: npm run test:regression -- --project=${{ matrix.project }}
+      - name: Generate Allure report
+        if: ${{ !cancelled() }}
+        run: npm run allure:generate
+      - name: Upload reports and evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-regression-${{ matrix.project }}
+          path: |
+            playwright-report/
+            test-results/
+            allure-report/
+            allure-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  manual-run:
+    if: github.event_name == 'workflow_dispatch'
+    name: Manual ${{ inputs.scope }} run
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: 'true'
+      BASE_URL: ${{ vars.BASE_URL || 'https://automationexercise.com' }}
+      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+      TEST_USER_NAME: ${{ secrets.TEST_USER_NAME }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify test account secrets
+        run: |
+          if [ -z "$TEST_USER_EMAIL" ] || [ -z "$TEST_USER_PASSWORD" ] || [ -z "$TEST_USER_NAME" ]; then
+            echo "::error::Configure TEST_USER_EMAIL, TEST_USER_PASSWORD, and TEST_USER_NAME as GitHub Actions secrets."
+            exit 1
+          fi
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      - name: Clear previous Allure results
+        run: npm run allure:clean-results
+      - name: Run selected scope
+        env:
+          TEST_SCOPE: ${{ inputs.scope }}
+        run: |
+          case "$TEST_SCOPE" in
+            smoke) npm run test:smoke -- --project=chromium ;;
+            critical) npm run test:critical -- --project=chromium ;;
+            regression) npm run test:regression -- --project=chromium --project=firefox --project=webkit ;;
+            mobile) npm run test:mobile ;;
+            all) npm run test:ci ;;
+            *) echo "::error::Unsupported test scope: $TEST_SCOPE"; exit 1 ;;
+          esac
+      - name: Generate Allure report
+        if: ${{ !cancelled() }}
+        run: npm run allure:generate
+      - name: Upload reports and evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-manual-${{ inputs.scope }}
+          path: |
+            playwright-report/
+            test-results/
+            allure-report/
+            allure-results/
+          retention-days: 14
+          if-no-files-found: ignore

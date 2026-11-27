@@ -1,0 +1,44 @@
+{
+  "name": "automation-assessment",
+  "version": "1.0.0",
+  "description": "Playwright automation framework for Automation Exercise",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "test:report": "playwright show-report",
+    "test:smoke": "playwright test --grep \"@smoke\"",
+    "test:critical": "playwright test --grep \"@critical\"",
+    "test:regression": "playwright test --grep \"@regression\"",
+    "test:ci": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:webkit": "playwright test --project=webkit",
+    "test:mobile": "playwright test --project=mobile-chrome",
+    "test:mobile:headed": "playwright test --project=mobile-chrome --headed",
+    "allure:clean-results": "node scripts/clean-allure-results.js",
+    "allure:generate": "allure generate allure-results --clean --output allure-report",
+    "allure:open": "allure open allure-report",
+    "test:demo": "playwright test --config=playwright.demo.config.js",
+    "test:demo:report": "playwright show-report playwright-demo-report"
+  },
+  "keywords": [
+    "playwright",
+    "automation",
+    "qa"
+  ],
+  "author": "Eslam Samy",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "allure": "^3.33.0",
+    "allure-playwright": "^3.15.0"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10"
+  }
+}
